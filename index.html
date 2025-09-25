@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>서울시 폴바셋 매장 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+  body, html { height: 100%; margin: 0; font-family: "Noto Sans KR", Arial, sans-serif; background:#fff; color:#333 }
+  header { padding: 20px; background:#000; color: #fff; display:flex; align-items:center; gap:12px; box-shadow:0 2px 6px rgba(0,0,0,0.2) }
+  header h1 { margin:0; font-size:22px; color:#e60012; }
+  header div { font-size:14px; opacity:0.8; color:#fff }
+  header img { height:32px; }
+  .container { display:flex; height: calc(100% - 80px); }
+  #map { flex: 2; border-right:1px solid #ccc; }
+  .list { flex: 1; padding: 16px; background: #f7f7f7; overflow:auto; display:flex; flex-direction:column; gap:12px }
+  .store { background:#fff; border:1px solid #e60012; border-radius:8px; padding:10px 12px; box-shadow:0 2px 4px rgba(0,0,0,0.05); transition:transform 0.2s }
+  .store:hover { transform:translateY(-2px); box-shadow:0 4px 8px rgba(0,0,0,0.1) }
+  .store b { display:block; margin-bottom:4px; font-size:15px; color:#e60012 }
+  .store button { margin-top:6px; background:#000; color:#e60012; border:none; border-radius:4px; padding:4px 8px; font-size:13px; cursor:pointer; transition:background 0.2s }
+  .store button:hover { background:#e60012; color:#fff }
+  footer { padding:12px 20px; font-size:13px; color:#777; text-align:center; background:#f1f1f1; border-top:1px solid #ddd }
+</style>
+</head>
+<body>
+<header>
+  <img src="https://i.imgur.com/GKzOqGr.png" alt="폴바셋 로고" />
+  <div>
+    <h1>서울시 폴바셋 매장 위치</h1>
+    <div>Carto Light 스타일 지도 적용 / 마우스 오버 반응형 마커 + 바운스</div>
+  </div>
+</header>
+<div class="container">
+  <div id="map"></div>
+  <div class="list" id="storeList"></div>
+</div>
+<footer>주소 정보 출처: 폴바셋 공식 매장찾기 및 공개 웹사이트.</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const stores = [
+    { name: '폴 바셋 용산 아이파크몰점', lat: 37.5320, lon: 126.9642 },
+    { name: '폴 바셋 한남 커피스테이션 (한남점)', lat:37.5370, lon:126.9860 },
+    { name: '폴 바셋 종각역점', lat:37.5700, lon:126.9830 },
+    { name: '폴 바셋 언주로점', lat:37.5085, lon:127.0210 },
+    { name: '폴 바셋 신세계 영등포점', lat:37.5165, lon:126.9030 },
+    { name: '폴 바셋 Ferrum Tower', lat:37.5650, lon:126.9850 },
+    { name: '폴 바셋 강남역점', lat:37.4979, lon:127.0276 },
+    { name: '폴 바셋 홍대점', lat:37.5555, lon:126.9230 },
+    { name: '폴 바셋 잠실점', lat:37.5136, lon:127.1026 },
+    { name: '폴 바셋 건대점', lat:37.5405, lon:127.0700 },
+    { name: '폴 바셋 신촌점', lat:37.5550, lon:126.9365 }
+  ];
+
+  const map = L.map('map').setView([37.5665, 126.9780], 11);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.carto.com/">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(map);
+
+  const paulBassettIcon = L.icon({
+    iconUrl: 'https://i.imgur.com/GKzOqGr.png',
+    iconSize: [32,32],
+    iconAnchor: [16,32],
+    popupAnchor: [0,-32]
+  });
+
+  const listEl = document.getElementById('storeList');
+
+  stores.forEach(store => {
+    const marker = L.marker([store.lat, store.lon], {icon: paulBassettIcon}).addTo(map);
+    const googleMapsLink = `https://www.google.com/maps/search/?api=1&query=${store.lat},${store.lon}`;
+    marker.bindPopup(`<b>${store.name}</b><br><a href='${googleMapsLink}' target='_blank'>구글 지도에서 보기</a>`);
+
+    // 마우스 오버 시 확대 + 바운스
+    marker.on('mouseover', () => {
+      marker.setIcon(L.icon({...paulBassettIcon, iconSize:[48,48], iconAnchor:[24,48]}));
+      let bounce = 0;
+      const bounceInterval = setInterval(() => {
+        const offset = (bounce % 2 === 0 ? -5 : 5);
+        marker.setLatLng([store.lat + offset*0.0001, store.lon]);
+        bounce++;
+        if(bounce > 3) clearInterval(bounceInterval);
+      }, 100);
+    });
+
+    marker.on('mouseout', () => marker.setIcon(paulBassettIcon));
+
+    const div = document.createElement('div');
+    div.className = 'store';
+    div.innerHTML = `<b>${store.name}</b><br><button>지도에서 보기</button>`;
+    listEl.appendChild(div);
+
+    div.querySelector('button').addEventListener('click', () => {
+      map.setView([store.lat, store.lon], 17);
+      marker.openPopup();
+    });
+  });
+});
+</script>
+</body>
+</html>
